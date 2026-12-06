@@ -11,7 +11,7 @@
 #   sigmaos-sysctl profile NAME       Apply a preset profile
 #   -h, --help                        Show this help
 #
-# Profiles: network (tcp buffers), vm (swappiness), fs (inotify)
+# Profiles: network (tcp buffers), vm (swappiness), fs (inotify), hardening (CIS subset)
 # Exit code: 0 ok, 1 usage, 2 sysctl missing.
 
 set -u
@@ -28,7 +28,7 @@ Usage: $PROG <command> [args]
   set KEY VALUE [--persist]  Set runtime (+ persist with --persist)
   list [FILTER]         List parameters matching FILTER
   persist KEY VALUE     Write drop-in conf (sudo)
-  profile NAME          Apply preset: network|vm|fs
+  profile NAME          Apply preset: network|vm|fs|hardening
   -h, --help            Show this help
 EOF
 }
@@ -84,7 +84,20 @@ apply_profile() {
             cmd_set vm.vfs_cache_pressure 50 --persist ;;
         fs)
             cmd_set fs.inotify.max_user_watches 524288 --persist ;;
-        *) echo "Usage: $PROG profile network|vm|fs" >&2; return 1 ;;
+        hardening)
+            # CIS-inspired safe subset. Does NOT touch ptrace/userns —
+            # those can break containers/Chrome; set manually if needed.
+            cmd_set kernel.kptr_restrict 2 --persist
+            cmd_set kernel.dmesg_restrict 1 --persist
+            cmd_set fs.suid_dumpable 0 --persist
+            cmd_set net.ipv4.conf.all.rp_filter 1 --persist
+            cmd_set net.ipv4.tcp_syncookies 1 --persist
+            cmd_set net.ipv4.conf.all.accept_redirects 0 --persist
+            cmd_set net.ipv4.conf.all.send_redirects 0 --persist
+            cmd_set net.ipv4.icmp_echo_ignore_broadcasts 1 --persist
+            echo "hardening profile applied (CIS subset; ptrace/userns untouched)."
+            echo "Review: sysctl -a | grep -E 'kptr|dmesg|suid_dump|rp_filter|syncookies|redirects|echo_ignore'" ;;
+        *) echo "Usage: $PROG profile network|vm|fs|hardening" >&2; return 1 ;;
     esac
 }
 
