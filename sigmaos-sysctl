@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# sigmaos-sysctl — kernel parameter manager for SigmaOS.
+# View/set sysctl(8) values, persist via /etc/sysctl.d drop-ins.
+# Inspired by `sysctl -a`, GNOME Tweaks performance, and TLP sysctl rules.
+#
+# Commands:
+#   sigmaos-sysctl get KEY            Show one parameter
+#   sigmaos-sysctl set KEY VALUE      Set parameter (runtime; --persist to save)
+#   sigmaos-sysctl list [FILTER]      List parameters (optional substring)
+#   sigmaos-sysctl persist KEY VALUE  Write /etc/sysctl.d/99-sigmaos-KEY.conf
+#   sigmaos-sysctl profile NAME       Apply a preset profile
+#   -h, --help                        Show this help
+#
+# Profiles: network (tcp buffers), vm (swappiness), fs (inotify)
+# Exit code: 0 ok, 1 usage, 2 sysctl missing.
+
+set -u
+PROG="sigmaos-sysctl"
+SYSCTL="${SIGMAOS_SYSCTL:-sysctl}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+DROPIN_DIR="${SIGMAOS_SYSCTL_D_DIR:-/etc/sysctl.d}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  get KEY               Show parameter
+  set KEY VALUE [--persist]  Set runtime (+ persist with --persist)
+  list [FILTER]         List parameters matching FILTER
+  persist KEY VALUE     Write drop-in conf (sudo)
+  profile NAME          Apply preset: network|vm|fs
+  -h, --help            Show this help
+EOF
+}
+
+have_sysctl() {
+    command -v "$SYSCTL" >/dev/null 2>&1 || {
+        echo "$PROG: sysctl not found" >&2; return 2; }
+}
+
+cmd_get() {
+    have_sysctl || return 2
+    local k="${1:-}"
+    [[ -n "$k" ]] || { echo "Usage: $PROG get KEY" >&2; return 1; }
+    "$SYSCTL" -n "$k" 2>/dev/null || { echo "$PROG: unknown key: $k" >&2; return 1; }
+}
+
+cmd_set() {
+    have_sysctl || return 2
+    local k="${1:-}" v="${2:-}" persist=0
+    [[ -n "$k" && -n "$v" ]] || { echo "Usage: $PROG set KEY VALUE [--persist]" >&2; return 1; }
+    shift 2
+    for a in "$@"; do [[ "$a" == --persist ]] && persist=1; done
+    $SUDO "$SYSCTL" -w "$k=$v" && {
+        (( persist )) && cmd_persist "$k" "$v"
+        echo "set: $k = $v"
+    }
+}
+
+cmd_list() {
+    have_sysctl || return 2
+    local f="${1:-}"
+    "$SYSCTL" -a 2>/dev/null | grep "$f" | head -60
+}
+
+cmd_persist() {
+    have_sysctl || return 2
+    local k="${1:-}" v="${2:-}"
+    [[ -n "$k" && -n "$v" ]] || { echo "Usage: $PROG persist KEY VALUE" >&2; return 1; }
+    local fname=$(echo "$k" | tr '/.' '__')
+    local f="$DROPIN_DIR/99-sigmaos-$fname.conf"
+    echo "$k = $v" | $SUDO tee "$f" >/dev/null && echo "persisted: $f"
+}
+
+apply_profile() {
+    local name="${1:-}"
+    case "$name" in
+        network)
+            cmd_set net.core.default_qdisc fq_codel --persist
+            cmd_set net.ipv4.tcp_congestion_control bbr --persist
+            cmd_set net.ipv4.tcp_fastopen 3 --persist ;;
+        vm)
+            cmd_set vm.swappiness 10 --persist
+            cmd_set vm.vfs_cache_pressure 50 --persist ;;
+        fs)
+            cmd_set fs.inotify.max_user_watches 524288 --persist ;;
+        *) echo "Usage: $PROG profile network|vm|fs" >&2; return 1 ;;
+    esac
+}
+
+cmd_profile() { have_sysctl || return 2; apply_profile "$@"; }
+
+case "${1:-list}" in
+    get)     shift; cmd_get "$@" ;;
+    set)     shift; cmd_set "$@" ;;
+    list)    shift; cmd_list "$@" ;;
+    persist) shift; cmd_persist "$@" ;;
+    profile) shift; cmd_profile "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")      cmd_list ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
