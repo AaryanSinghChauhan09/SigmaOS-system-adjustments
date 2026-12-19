@@ -1,6 +1,6 @@
 ---
 name: sigmaos-system-adjustments-maintenance
-description: Maintain SigmaOS-system-adjustments (sigmaos): Kernel sysctl manager — get/set/persist/profiles.
+description: "Maintain SigmaOS-system-adjustments (sigmaos): Kernel sysctl manager — get/set/persist/profiles."
 ---
 
 # SigmaOS-system-adjustments Maintenance & Parity Skill
