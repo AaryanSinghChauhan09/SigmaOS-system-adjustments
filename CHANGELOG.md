@@ -1,12 +1,9 @@
 # Changelog
 
-All notable changes to `SigmaOS-system-adjustments` are documented in this file.
+## Unreleased
 
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
+### Changed
 
-## [Unreleased]
-
-### Added
-
-- Initial SigmaOS component implementation: Kernel sysctl manager — get/set/persist/profiles.
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `1a79a97`)
+- sigmaos-sysctl: add CIS-inspired 'hardening' profile (safe subset, persisted) (2026-12-07, `e06e52a`)
+- Initial component: SigmaOS-system-adjustments (2026-12-06, `eed721c`)
