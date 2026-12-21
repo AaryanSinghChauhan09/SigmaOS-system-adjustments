@@ -4,7 +4,7 @@ Kernel sysctl manager — get/set/persist/profiles.
 
 ## Overview
 
-`SigmaOS-system-adjustments` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-system-adjustments` — Kernel sysctl manager — get/set/persist/profiles. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
