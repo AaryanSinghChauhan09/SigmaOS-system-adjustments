@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: Kernel sysctl manager — get/set/persist/profiles.
- Kernel sysctl manager — get/set/persist/profiles.
+ SigmaOS component: Kernel sysctl manager — get/set/persist/profiles.
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
