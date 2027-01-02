@@ -1,6 +1,7 @@
 ## SigmaOS-system-adjustments
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-system-adjustments — Development Plan
 - [system-adjustments_Wiki](system-adjustments_Wiki.md) — SigmaOS-system-adjustments Component Wiki
 
 ## Fleet
