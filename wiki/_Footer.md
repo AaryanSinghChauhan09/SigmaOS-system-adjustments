@@ -1,0 +1,1 @@
+**SigmaOS-system-adjustments** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-system-adjustments) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-system-adjustments/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
